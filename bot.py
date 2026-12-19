@@ -21,16 +21,31 @@ def decide(particles, rng, bot_score, player_score, rounds_left):
       - behind: take the safest p whose expected points, repeated over the
         remaining rounds, would close the gap; if none does, take the riskiest.
     """
+    """ 
     samples = inference.metropolis_hastings(particles, rng)
     options = [(p, ellipse.min_area_ellipse(samples, p)) for p in C.BOT_P_LEVELS]
 
+    # Players' expected score at the end of all rounds 
+    player_total = player_score * C.ROUNDS / max(1, (C.ROUNDS - rounds_left))
     deficit = player_score - bot_score
     if deficit <= 0:
         p, ell = options[0]
     else:
         p, ell = options[-1]                       # default: riskiest
         for q, e in options:                       # safest first
-            if q * points(e) * rounds_left >= deficit:
+            # This doesn't take into effect that the user will also be gaining points during rounds_left.
+            if q * points(e) * rounds_left + bot_score >= player_total:
                 p, ell = q, e
                 break
+    return ell, p, samples
+    """
+    
+    samples = inference.metropolis_hastings(particles, rng)
+    options = [(p, ellipse.min_area_ellipse(samples, p)) for p in C.BOT_P_LEVELS]
+    
+    p, ell = options[0]
+    for q, e in options:
+        if q * points(e) > p * points(ell):
+            p, ell = q, e
+
     return ell, p, samples

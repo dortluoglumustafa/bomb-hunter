@@ -68,7 +68,7 @@ def log_posterior(b, c, w, pts):
 # [[40.1, 37.2],
 #  [40.1, 37.2],    the same row again: the new guess was rejected
 #  [39.6, 38.0]]
-def metropolis_hastings(pts, rng, moves=("b", "b_jump", "c", "c_jump", "w"),
+def metropolis_hastings(pts, rng, moves=("b", "b_jump", "c", "c_jump", "w", "swap"),
                         start=None, n_samples=C.MCMC_SAMPLES,
                         burn_in=C.MCMC_BURN_IN, thin=C.MCMC_THIN):
     """Returns an array (n_samples, 2) of bomb positions drawn from P(b | x).
@@ -111,13 +111,13 @@ def metropolis_hastings(pts, rng, moves=("b", "b_jump", "c", "c_jump", "w"),
         # Pick a random move
         # Small steps explore the area around the current guess
         # Jumps can reach a far away area, that small steps would never get to
-        # len(moves) is 5
-        # a random whole number: 0, 1, 2, 3, 4 is chosen
-        # our move is either b, b_jump, c, c_jump or w
+        # len(moves) is 6
+        # a random whole number: 0, 1, 2, 3, 4, 5 is chosen
+        # our move is either b, b_jump, c, c_jump, w or swap
         move = moves[rng.integers(len(moves))]
 
         # Make the new guess (nb, nc, nw)
-        # It starts equal to the old one, and the move changes only one of the three
+        # It starts equal to the old one, and the move changes only one of the three (swap changes all)
         nb, nc, nw = b, c, w
         if move == "b":
             nb = b + rng.normal(0, C.STEP_B, 2) # small step of the bomb
@@ -133,6 +133,11 @@ def metropolis_hastings(pts, rng, moves=("b", "b_jump", "c", "c_jump", "w"),
             # The background gets the rest, so that they still sum to 1
             wb, wd = w[:2] + rng.normal(0, C.STEP_W, 2)
             nw = np.array([wb, wd, 1 - wb - wd])
+        elif move == "swap":
+            # Exchange the bomb and the decoy, together with their weights
+            # Sometimes the walk confuses the two clusters, with b on the decoy and c on the bomb
+            # Moving only one of them leaves a cluster unexplained, so it would stay stuck there
+            nb, nc, nw = c, b, w[[1, 0, 2]]
 
         new_logp = log_posterior(nb, nc, nw, pts)
 

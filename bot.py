@@ -14,6 +14,9 @@ def points(ell):
 def decide(particles, rng, bot_score, player_score, rounds_left):
     """Returns (ellipse, p, samples).
 
+    The bot always digs the smallest ellipse with P(bomb inside | x) = BOT_P.
+
+    Old strategy (commented out below):
     For each goal p in BOT_P_LEVELS the bot finds the smallest ellipse with
     P(bomb inside | x) = p. Expected points of that choice = p * points(ellipse).
     Rule:
@@ -40,12 +43,12 @@ def decide(particles, rng, bot_score, player_score, rounds_left):
     return ell, p, samples
     """
     
+    # Draw possible bomb positions from the posterior (implemented in inference.py)
     samples = inference.metropolis_hastings(particles, rng)
-    options = [(p, ellipse.min_area_ellipse(samples, p)) for p in C.BOT_P_LEVELS]
-    
-    p, ell = options[0]
-    for q, e in options:
-        if q * points(e) > p * points(ell):
-            p, ell = q, e
+
+    # Always aim for the same p, the score doesn't change the choice
+    # A lower p may score a bit more on average, but it misses more often (see simulate.py)
+    p = C.BOT_P
+    ell = ellipse.min_area_ellipse(samples, p)
 
     return ell, p, samples

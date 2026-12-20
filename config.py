@@ -30,7 +30,8 @@ STEP_W = 0.05             # ... for the mixture weights w
 
 # --- Game ---
 ROUNDS = 10
-BOT_P_LEVELS = (0.9, 0.7, 0.6)   # probability goals the bot can choose from
+BOT_P = 0.45              # the bot's probability goal, chosen with simulate.py
+BOT_P_LEVELS = (0.9, 0.7, 0.6)   # goals of the old strategy (commented out in bot.py)
 
 # --- Screen ---
 SCALE = 10                # pixels per metre

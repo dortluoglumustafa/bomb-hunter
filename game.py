@@ -184,7 +184,8 @@ class Game:
         revealed = self.state in ("reveal", "final")
         if revealed:
             # The bot's posterior samples: where it believes the bomb could be.
-            for s in self.samples[::4]:
+            # Only every 40th of the 40000, drawing all of them would slow the game down
+            for s in self.samples[::40]:
                 scr.set_at(to_px(s), BOT_COL)
         for pt, lab in zip(self.r["particles"], self.r["labels"]):
             col = LABEL_COLS[lab] if revealed else PARTICLE
@@ -241,7 +242,7 @@ class Game:
         # history table
         self.text("rnd    you      bot   p", (x0, y), DIM); y += 20
         for i, (you, them, p) in enumerate(self.history, 1):
-            self.text(f"{i:>3} {you:7.1f}  {them:7.1f}  {p:.1f}", (x0, y)); y += 18
+            self.text(f"{i:>3} {you:7.1f}  {them:7.1f}  {p:.2f}", (x0, y)); y += 18
 
     def draw_help(self):
         lines = [
@@ -255,7 +256,7 @@ class Game:
             f"The three proportions are random each round; the bomb's is >= {C.W_BOMB_MIN:.0%}.",
             "You cannot tell the sources apart: all particles look the same.",
             "",
-            "Points if the bomb is inside your ellipse: school area / dug area.",
+            f"Points if the bomb is inside your ellipse: school area / (dug area + {C.SCORE_OVERHEAD:.0f} m²).",
             "Tip: the bomb cloud is TIGHT; the decoy cloud is wide.",
             "",
             "H: close",

@@ -1,6 +1,6 @@
 # Bomb Hunter
 
-A bomb is hidden somewhere in a school. You see particles, but you can't tell which came from the bomb and which are noise. You and a Bayesian bot each dig an ellipse. If the bomb is inside your ellipse you score **school area / dug area**, so smaller digs earn more. The match lasts 10 rounds.
+A bomb is hidden somewhere in a school. You see particles, but you can't tell which came from the bomb and which are noise. You and a Bayesian bot each dig an ellipse. If the bomb is inside your ellipse you score **school area / (dug area + 6 m²)**, so smaller digs earn more. If you miss, you score 0. The match lasts 10 rounds.
 
 Based on the bomb-finding demo in R. Sewell, *How should we do inference?* (§5.3, §13–15). Section numbers below (§) refer to that paper. (https://mathsbeyondlimits.eu/wp-content/uploads/2026/04/brochure_2025-1.pdf)
 
@@ -9,7 +9,8 @@ Based on the bomb-finding demo in R. Sewell, *How should we do inference?* (§5.
 ```
 cd bomb-hunter
 .venv/bin/python game.py      # play
-.venv/bin/python checks.py    # sanity checks (takes about 1 minute)
+.venv/bin/python checks.py    # sanity checks (takes about 1.5 minutes)
+.venv/bin/python simulate.py  # mean points for each goal p (saves simulation.png)
 ```
 
 First time on a new machine: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
@@ -29,11 +30,13 @@ First time on a new machine: `python3 -m venv .venv && .venv/bin/pip install -r 
 | `config.py` | All constants |
 | `school.py` | The school shape: point-inside test, uniform sampling, area |
 | `world.py` | Generates a round (the truth and the particles) |
-| `inference.py` | Posterior and Metropolis–Hastings sampler |
+| `inference.py` | Posterior and two samplers: Gibbs (used by the bot) and Metropolis–Hastings (the old one) |
 | `ellipse.py` | Ellipse geometry; the smallest ellipse with probability p |
-| `bot.py` | Bot's decision: samples, three ellipses, picks a p |
+| `bot.py` | Scoring rule and the bot's decision: samples, picks a p, digs the smallest ellipse |
 | `game.py` | pygame window |
 | `checks.py` | Tests of geometry, MCMC accuracy and calibration |
+| `simulate.py` | Compares the mean points of different p's (still uses the old sampler) |
+| `experiments/` | The tests and reports behind the sampler, the scoring rule and the strategy |
 
 ---
 
@@ -87,11 +90,15 @@ What we really want is P(b | x), which is the integral of this over c and w. Tha
 
 ### 5. MCMC: getting samples instead of integrals (§12.4, §14)
 
-**The idea.** If we had a few thousand random draws of (b, c, w) from the posterior, we could:
+**The idea.** If we had many random draws of (b, c, w) from the posterior, we could:
 - throw away c and w, leaving draws of b from P(b | x) (§14.1);
 - estimate P(b ∈ E | x) for any region E as "the fraction of draws inside E".
 
-**Metropolis–Hastings** (§14.5.4) makes those draws as a random walk:
+There are two samplers in `inference.py`. The bot uses the second one, Gibbs. The first one is simpler, and Gibbs borrows its accept/reject step.
+
+#### Metropolis–Hastings, the old sampler (§14.5.4)
+
+It makes those draws as a random walk:
 
 1. Start somewhere, at a state s = (b, c, w).
 2. Propose a new state s′ nearby. For example, b′ = b + a small random step.
@@ -103,15 +110,38 @@ What we really want is P(b | x), which is the integral of this over c and w. Tha
 
 **Why it works.** Proposals here are symmetric (s → s′ is as likely as s′ → s). With that, step 3 makes the walk satisfy *detailed balance* (§14.4): in the long run, it spends time in each place in proportion to its posterior probability. §16.2 proves this.
 
-**Moves used** (`inference.py`). Each step picks one at random, which is "random combination", §14.5.2:
+**Moves used** (`metropolis_hastings`). Each step picks one at random, which is "random combination", §14.5.2:
 - `b`: small step of b. Explores the peak it is on.
 - `b_jump`: b drawn uniformly on the school. Lets the walk hop to another peak, for example from the decoy to the real cluster.
 - `c`, `c_jump`: the same for the decoy centre.
 - `w`: small step of (w_b, w_d), with w_u = 1 − w_b − w_d.
+- `swap`: exchanges the bomb and the decoy, together with their weights.
 
 Every move is symmetric, so the simple acceptance rule in step 3 holds. A jump to a uniform random point counts as symmetric: the chance of proposing b′ from b is the same as proposing b from b′.
 
 All of this is done in logs (a sum of logs instead of a product) so tiny numbers don't round to zero.
+
+#### Gibbs, the bot's sampler
+
+The hard part is that we don't know which source each particle came from. So `gibbs_sampler` guesses that too: every particle gets a label z_k (bomb, decoy or background). Once the labels are known, everything else has a simple distribution that we can draw from directly, without small steps.
+
+One sweep renews everything once:
+
+1. **Labels.** Each particle picks a source, with probabilities proportional to the three parts of the sum in section 3.
+2. **Weights.** With n_b, n_d, n_u particles in the groups, w ~ Dirichlet(1 + n_b, 1 + n_d, 1 + n_u), drawn again until w_b ≥ 0.2.
+3. **Bomb.** b ~ N(mean of the bomb particles, σ₁² / n_b), drawn again until it is inside the school. If no particle has the bomb label, b is uniform on the school.
+4. **Decoy.** The same for c, with σ₂ and the box D.
+5. **Big jump**, in 1 of 4 sweeps. It either swaps the bomb and the decoy, or moves b next to a random particle, and accepts it with the Metropolis–Hastings rule. Without it, a walk that sits on the wrong cluster could stay there, because the labels keep agreeing with it.
+
+If "drawn again" fails 20 times in steps 2–4, one Metropolis–Hastings step is used instead.
+
+The jump to a random particle isn't symmetric, because crowded places are proposed more often. So its acceptance ratio is also multiplied by q(b) / q(b′), where q is the chance of proposing a place.
+
+**More samples from each sweep.** Once the labels are known, extra draws of b are cheap, so each sweep saves 10 of them instead of 1. The 10 are spread evenly in direction and distance (stratified sampling), so they clump less than fully random ones.
+
+The first 1500 sweeps are thrown away. The next 4000 give 4000 × 10 = 40000 samples of b.
+
+Sources: Tanner & Wong (1987) and Diebolt & Robert (1994) for the labels, McKay, Beckman & Conover (1979) for stratified sampling. The comparison with other samplers is in `experiments/stage1/REPORT.md`.
 
 ### 6. The bot's ellipse (`ellipse.py`)
 
@@ -123,15 +153,30 @@ That leaves 4 numbers to search (cx, cy, angle, ratio):
 1. A coarse grid from a few starting centres.
 2. Small nudges, keeping whatever shrinks the area.
 
-### 7. The bot's goal p (`bot.py`)
+### 7. The score and the bot's goal p (`bot.py`)
 
-- Not behind: p = 90%.
-- Behind: for p = 90%, 70%, 60% it computes **expected points = p × points(ellipse)**. It takes the safest p whose expected points, repeated over the remaining rounds, would close the gap. If none would, it takes 60%.
+**Score.** A hit gives |S| / (A + 6), where A is the dug area in m². Without the 6, a tiny lucky dig would pay a huge jackpot. With it, no dig earns more than 280 points, and p = 85% earns the bot the most points on average (`experiments/stage2/REPORT.md`).
 
-This makes the bot very hard to beat, but not impossible: in any round it can be unlucky, about 1 time in 10 at p = 90%.
+**Strategy.** The bot digs the smallest ellipse that reaches its goal p. The goal depends on gap = bot's score − player's score:
+
+| When | Gap | p |
+|---|---|---|
+| Rounds 1–7 | any | 85% |
+| Last 3 rounds | close: less than 30 apart | 65% |
+| Last 3 rounds | behind by 30 or more, but less than 100 | 95% |
+| Last 3 rounds | ahead by 60 or more | 95% |
+| Last 3 rounds | anything else | 85% |
+
+- Close: a smaller ellipse earns more, so a hit is likely to give the lead.
+- A little behind: hit as often as possible, to catch up when the player misses.
+- Ahead: a miss is the only danger, so play safe.
+
+In simulated matches this won a bit more often than always using 85%. The simulated players always aimed for the same p, so the gain against a real person may differ (`experiments/stage3/REPORT.md`).
+
+The bot is hard to beat, but not impossible: at p = 85% it misses about 1 time in 7.
 
 ### 8. Approximations, stated honestly
 
 - Particles that land off the field are dropped but not accounted for in the maths. The school and decoy box sit at least 3σ inside the field, so this almost never happens.
 - MCMC gives *approximate* samples. `checks.py` compares them with an exact grid calculation (c and w held fixed) and finds agreement to about 1%.
-- `checks.py` also tests **calibration**: over 100 fresh rounds, the bot's 90% ellipse should catch the bomb about 90% of the time. On the last run it caught 93 of 100.
+- `checks.py` also tests **calibration**: over 100 fresh rounds, the bot's 90% ellipse should catch the bomb about 90% of the time. On the last run it caught 87 of 100, which is within normal luck for 100 rounds.

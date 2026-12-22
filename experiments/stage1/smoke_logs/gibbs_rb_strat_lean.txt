@@ -1,0 +1,11 @@
+sampler: experiments/stage1/samplers/gibbs_rb_strat_lean.py
+  1. seed 0: shape (40000, 2), finite+in school True
+  1. seed 1: shape (40000, 2), finite+in school True
+  1. seed 2: shape (40000, 2), finite+in school True
+  1. seed 3: shape (40000, 2), finite+in school True
+  1. seed 4: shape (40000, 2), finite+in school True
+1. runs/shape/finite/in-school: PASS
+2. deterministic: PASS
+3. grid mass of 90% ellipse: seed 1 0.895, seed 2 0.899, seed 3 0.899  -> PASS
+4. seconds per round (sampler + ellipse): mean 0.381, median 0.375, min 0.354, max 0.446; ellipse alone 0.1334; 40000 rows  -> PASS (budget 1.0 s)
+5. fallback counts over 22000 sweeps: w_fallback 0 (0.00e+00/sweep), b_fallback 0 (0.00e+00/sweep), c_fallback 104 (4.73e-03/sweep), fill_events 0 (0.00e+00/sweep), fill_rows 0 (0.00e+00/sweep)

@@ -7,14 +7,30 @@ import school
 
 
 def points(ell):
-    """Points for a successful dig: inversely proportional to the dug area."""
-    return school.area() / ellipse.area(ell)
+    """Points for a successful dig: the smaller the dug area, the more points."""
+    # The overhead stops tiny digs from paying a jackpot, no dig earns more than 280 points
+    return school.area() / (ellipse.area(ell) + C.SCORE_OVERHEAD)
+
+
+def choose_p(gap, rounds_left):
+    """Returns the bot's probability goal, gap = bot's score - player's score"""
+    # rounds_left also counts the current round, so it is 1 in the last round
+    if rounds_left <= C.BOT_LAST_ROUNDS:
+        # Close: a smaller ellipse earns more, so a hit is likely to give the lead
+        if abs(gap) < C.BOT_CLOSE_GAP:
+            return C.BOT_P_SMALL
+        # A little behind: hit as often as possible, to catch up when the player misses
+        # Ahead: a miss is the only danger, so play safe
+        if -C.BOT_BEHIND_GAP < gap < 0 or gap >= C.BOT_AHEAD_GAP:
+            return C.BOT_P_WIDE
+    return C.BOT_P
 
 
 def decide(particles, rng, bot_score, player_score, rounds_left):
     """Returns (ellipse, p, samples).
 
-    The bot always digs the smallest ellipse with P(bomb inside | x) = BOT_P.
+    The bot digs the smallest ellipse with P(bomb inside | x) = p,
+    where p depends on the score and the rounds left (see choose_p).
 
     Old strategy (commented out below):
     For each goal p in BOT_P_LEVELS the bot finds the smallest ellipse with
@@ -44,11 +60,10 @@ def decide(particles, rng, bot_score, player_score, rounds_left):
     """
     
     # Draw possible bomb positions from the posterior (implemented in inference.py)
-    samples = inference.metropolis_hastings(particles, rng)
+    samples = inference.gibbs_sampler(particles, rng)
 
-    # Always aim for the same p, the score doesn't change the choice
-    # A lower p may score a bit more on average, but it misses more often (see simulate.py)
-    p = C.BOT_P
+    # Pick the goal, then the smallest ellipse that reaches it
+    p = choose_p(bot_score - player_score, rounds_left)
     ell = ellipse.min_area_ellipse(samples, p)
 
     return ell, p, samples

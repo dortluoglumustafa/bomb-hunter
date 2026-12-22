@@ -1,0 +1,10 @@
+seeds read: 300, used: 293, skipped (< 99% within 3 m): 7 [162, 163, 164, 171, 174, 242, 264]
+chains: 2930, never settled in 3000: 0 (seeds [])
+settle sweep: median 1, p99 28, p99.9 268, max 938
+  settle after 200: 4 chains, seeds [40, 227]
+  settle after 500: 2 chains, seeds [40, 227]
+  settle after 1000: 0 chains, seeds []
+  settle after 2000: 0 chains, seeds []
+10 largest (settle, seed, chain k): [(938, 227, 8), (660, 40, 2), (305, 227, 7), (265, 227, 9), (167, 40, 3), (163, 227, 0), (123, 227, 3), (123, 53, 9), (103, 53, 4), (88, 40, 1)]
+chains with any sweep beyond the threshold after settling: 299; largest count 8
+10 largest (sweeps out after settling, seed, chain k, last sweep out): [(8, 212, 8, 2847), (7, 17, 7, 2685), (6, 245, 0, 1525), (6, 212, 5, 2543), (6, 190, 3, 2938), (6, 173, 1, 2766), (6, 113, 4, 1445), (5, 229, 1, 2621), (5, 212, 9, 1841), (5, 190, 4, 2686)]

@@ -32,8 +32,8 @@ def check_mcmc_against_grid():
     r = world.new_round(rng)
     pts, c, w = r["particles"], r["decoy"], r["weights"]
 
-    samples = inference.metropolis_hastings(
-        pts, rng, moves=("b", "b_jump"), start=(r["bomb"], c, w))
+    # Giving a start freezes c and w
+    samples = inference.gibbs_sampler(pts, rng, start=(r["bomb"], c, w))
     ell = ellipse.min_area_ellipse(samples, 0.9)
 
     # Grid posterior over b: evaluate the (unnormalised) posterior at every
@@ -59,7 +59,7 @@ def check_calibration(n=100):
     t0 = time.time()
     for _ in range(n):
         r = world.new_round(rng)
-        samples = inference.metropolis_hastings(r["particles"], rng)
+        samples = inference.gibbs_sampler(r["particles"], rng)
         ell = ellipse.min_area_ellipse(samples, 0.9)
         hits += ellipse.contains(ell, [r["bomb"]])[0]
     rate = hits / n

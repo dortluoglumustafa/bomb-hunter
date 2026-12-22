@@ -1,0 +1,11 @@
+sampler: experiments/stage1/samplers/gibbs_rb.py
+  1. seed 0: shape (8000, 2), finite+in school True
+  1. seed 1: shape (8000, 2), finite+in school True
+  1. seed 2: shape (8000, 2), finite+in school True
+  1. seed 3: shape (8000, 2), finite+in school True
+  1. seed 4: shape (8000, 2), finite+in school True
+1. runs/shape/finite/in-school: PASS
+2. deterministic: PASS
+3. grid mass of 90% ellipse: seed 1 0.898, seed 2 0.899, seed 3 0.896  -> PASS
+4. seconds per round (sampler + ellipse): mean 0.305, median 0.278, min 0.257, max 0.434; ellipse alone 0.0551; 8000 rows  -> PASS (budget 1.0 s)
+5. fallback counts over 22000 sweeps: w_fallback 0 (0.00e+00/sweep), b_fallback 0 (0.00e+00/sweep), c_fallback 111 (5.05e-03/sweep), fill_events 0 (0.00e+00/sweep), fill_rows 0 (0.00e+00/sweep)

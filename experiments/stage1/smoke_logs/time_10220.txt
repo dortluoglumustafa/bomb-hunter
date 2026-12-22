@@ -1,0 +1,2 @@
+gibbs_rb_strat_max.py: seed 10220, 10.340 s, rows 40000, counts {'sweeps': 4200, 'w_fallback': 0, 'b_fallback': 2951, 'c_fallback': 0, 'fill_events': 3529, 'fill_rows': 11050}
+gibbs_rb_strat_max_v2.py: seed 10220, 1.322 s, rows 40000, counts {'sweeps': 5500, 'w_fallback': 0, 'b_fallback': 3885, 'c_fallback': 0, 'fill_events': 1077, 'fill_rows': 2669}
